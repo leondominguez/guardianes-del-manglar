@@ -73,14 +73,16 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(6, 18, 30, 0.93);
+      background: rgba(6, 18, 30, 0.95);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 28px;
+      padding: 24px;
       text-align: center;
       z-index: 10;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .hidden { display: none !important; }
     .badge {
@@ -91,6 +93,7 @@
       font-size: 0.82rem;
       font-weight: 700;
       margin-bottom: 10px;
+      flex-shrink: 0;
     }
     h1 { margin: 0 0 10px; font-size: 1.65rem; color: #fff; }
     p { color: #cbd5e1; max-width: 590px; line-height: 1.5; margin: 0 0 16px; font-size: 0.95rem; }
@@ -112,6 +115,7 @@
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.15s, background 0.2s;
+      flex-shrink: 0;
     }
     .btn:hover { background: #059669; color: #fff; transform: scale(1.03); }
     .quiz-box {
@@ -164,6 +168,26 @@
     .m-btn:active {
       transform: scale(0.96);
       filter: brightness(1.2);
+    }
+
+    /* Ajustes responsivos para pantallas móviles */
+    @media (max-width: 600px) {
+      .hud { padding: 6px 10px; font-size: 0.75rem; gap: 6px; }
+      .bar-bg { width: 65px; height: 9px; }
+      .overlay {
+        justify-content: flex-start;
+        padding: 12px 14px;
+      }
+      .badge { font-size: 0.7rem; padding: 3px 10px; margin-bottom: 6px; }
+      h1 { font-size: 1.12rem; margin-bottom: 6px; }
+      p { font-size: 0.8rem; line-height: 1.35; margin-bottom: 8px; }
+      .controls-hint { display: none; }
+      .btn { padding: 9px 22px; font-size: 0.9rem; margin-top: 2px; }
+      .quiz-box { padding: 12px; }
+      .quiz-q { font-size: 0.86rem; margin-bottom: 8px; }
+      .quiz-opt { padding: 8px 10px; font-size: 0.8rem; margin-bottom: 6px; }
+      .quiz-fb { font-size: 0.78rem; margin-top: 6px; }
+      #end-score { font-size: 1.15rem !important; margin-bottom: 10px !important; }
     }
   </style>
 </head>
