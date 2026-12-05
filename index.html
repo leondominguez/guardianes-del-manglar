@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Videojuego: Guardianes del Manglar - Reto C</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0;
       background: #06121e;
@@ -16,6 +16,7 @@
       justify-content: center;
       min-height: 100vh;
       padding: 12px;
+      touch-action: manipulation;
     }
     .game-wrapper {
       position: relative;
@@ -141,17 +142,28 @@
     .mobile-controls {
       display: flex;
       gap: 12px;
-      margin-top: 10px;
+      margin-top: 12px;
+      width: 100%;
+      max-width: 800px;
+      justify-content: center;
     }
     .m-btn {
+      flex: 1;
       background: #1e3a5f;
       color: #fff;
       border: 1px solid #335c81;
-      padding: 12px 22px;
-      border-radius: 10px;
+      padding: 16px 14px;
+      border-radius: 12px;
       font-size: 1rem;
       font-weight: bold;
       cursor: pointer;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .m-btn:active {
+      transform: scale(0.96);
+      filter: brightness(1.2);
     }
   </style>
 </head>
@@ -204,7 +216,7 @@
   <!-- Controles táctiles / clic -->
   <div class="mobile-controls">
     <button class="m-btn" id="left-btn" type="button">⬅️ Izquierda</button>
-    <button class="m-btn" id="fire-btn" type="button" style="background:#10b981; color:#042f2e;">🧪 Disparar Enzima</button>
+    <button class="m-btn" id="fire-btn" type="button" style="background:#10b981; color:#042f2e;">🧪 Disparar</button>
     <button class="m-btn" id="right-btn" type="button">Derecha ➡️</button>
   </div>
 
@@ -221,7 +233,6 @@
       "⚡ Bio-Reactor Máximo (Nv. 6)"
     ];
 
-    // Metas de puntaje para disparar cada pregunta (indices 0..5) y la meta final de defensa (indice 6)
     const pointGoals = [300, 700, 1200, 1800, 2500, 3300, 4800];
 
     const questions = [
@@ -290,7 +301,7 @@
     let state = "start";
     let score = 0;
     let oxygen = 100;
-    let waveIndex = 0; // 0..5 son las 6 preguntas; 6 es la oleada final de defensa
+    let waveIndex = 0;
     let weaponLevel = 1;
     let keys = {};
     let frame = 0;
@@ -451,6 +462,7 @@
 
     function finishGame(won) {
       state = "end";
+      keys = {};
       const endOverlay = document.getElementById("end-overlay");
       document.getElementById("end-badge").textContent = won ? "🏆 ¡Victoria Ecológica!" : "⚠️ Ecosistema Colapsado";
       document.getElementById("end-title").textContent = won
@@ -638,13 +650,40 @@
       state = "playing";
     });
 
-    document.getElementById("left-btn").addEventListener("mousedown", () => keys["ArrowLeft"] = true);
-    document.getElementById("left-btn").addEventListener("mouseup", () => keys["ArrowLeft"] = false);
-    document.getElementById("left-btn").addEventListener("mouseleave", () => keys["ArrowLeft"] = false);
-    document.getElementById("right-btn").addEventListener("mousedown", () => keys["ArrowRight"] = true);
-    document.getElementById("right-btn").addEventListener("mouseup", () => keys["ArrowRight"] = false);
-    document.getElementById("right-btn").addEventListener("mouseleave", () => keys["ArrowRight"] = false);
-    document.getElementById("fire-btn").addEventListener("click", fireEnzyme);
+    // Función auxiliar para soporte híbrido (Ratón + Táctil móvil)
+    function bindHoldButton(btnId, keyName) {
+      const btn = document.getElementById(btnId);
+      const press = (e) => {
+        if (e.cancelable) e.preventDefault();
+        keys[keyName] = true;
+      };
+      const release = (e) => {
+        if (e.cancelable) e.preventDefault();
+        keys[keyName] = false;
+      };
+
+      btn.addEventListener("mousedown", press);
+      btn.addEventListener("mouseup", release);
+      btn.addEventListener("mouseleave", release);
+
+      btn.addEventListener("touchstart", press, { passive: false });
+      btn.addEventListener("touchend", release, { passive: false });
+      btn.addEventListener("touchcancel", release, { passive: false });
+    }
+
+    bindHoldButton("left-btn", "ArrowLeft");
+    bindHoldButton("right-btn", "ArrowRight");
+
+    // Disparo instantáneo en móvil y PC (permite disparar mientras mantienes presionada una flecha)
+    const fireBtn = document.getElementById("fire-btn");
+    fireBtn.addEventListener("touchstart", (e) => {
+      if (e.cancelable) e.preventDefault();
+      fireEnzyme();
+    }, { passive: false });
+    fireBtn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      fireEnzyme();
+    });
 
     loop();
   </script>
