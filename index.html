@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Videojuego: Guardianes del Manglar - Reto C</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
+    body {
+      margin: 0;
+      background: #06121e;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      border: 2px solid #1e3a5f;
+      background: #0a2239;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: linear-gradient(180deg, #0c3b5e 0%, #092c46 65%, #2b2118 100%);
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: #07192b;
+      border-bottom: 1px solid #1e3a5f;
+      font-size: 0.85rem;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hud-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .bar-bg {
+      width: 90px;
+      height: 11px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; transition: width 0.2s; }
+    .weapon-tag {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fbbf24;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .goal-tag {
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 18, 30, 0.93);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      text-align: center;
+      z-index: 10;
+    }
+    .hidden { display: none !important; }
+    .badge {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 10px; font-size: 1.65rem; color: #fff; }
+    p { color: #cbd5e1; max-width: 590px; line-height: 1.5; margin: 0 0 16px; font-size: 0.95rem; }
+    .controls-hint {
+      background: rgba(255,255,255,0.06);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+    .btn {
+      background: #10b981;
+      color: #042f2e;
+      border: none;
+      padding: 13px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .btn:hover { background: #059669; color: #fff; transform: scale(1.03); }
+    .quiz-box {
+      background: #102a43;
+      border: 1px solid #243b53;
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 620px;
+      width: 100%;
+      text-align: left;
+    }
+    .quiz-q { font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 14px; }
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #f1f5f9;
+      padding: 11px 14px;
+      border-radius: 8px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .quiz-opt:hover { background: rgba(16, 185, 129, 0.2); border-color: #10b981; }
+    .quiz-fb { margin-top: 10px; font-size: 0.9rem; color: #34d399; font-weight: 600; line-height: 1.45; }
+    .mobile-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .m-btn {
+      background: #1e3a5f;
+      color: #fff;
+      border: 1px solid #335c81;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- Barra superior -->
+    <div class="hud">
+      <div class="hud-item">🌿 O₂ Manglar:
+        <div class="bar-bg"><div class="bar-fill" id="o2-bar" style="width:100%; background:#10b981;"></div></div>
+      </div>
+      <div class="hud-item"><span class="weapon-tag" id="weapon-txt">⚡ Cañón Simple (Nv. 1)</span></div>
+      <div class="hud-item">📋 Retos: <span id="wave-txt">0/6</span></div>
+      <div class="hud-item"><span class="goal-tag" id="score-txt">⭐ 0 / 300 pts</span></div>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="460"></canvas>
+
+    <!-- Pantalla Inicio -->
+    <div class="overlay" id="start-overlay">
+      <span class="badge">Biología (201101) • UNAD • León Domínguez Gallardo</span>
+      <h1>Guardianes del Manglar: Misión <em>Ideonella</em></h1>
+      <p>Dispara enzimas <strong>PETasa</strong> para degradar los plásticos PET y alcanzar cada meta de puntaje. Al cumplir cada meta resolverás un reto ecológico para mejorar tus cañones, ¡y al final deberás resistir la <strong>Oleada Masiva Final</strong> hasta llegar a los <strong>4,800 pts</strong>!</p>
+      <div class="controls-hint">
+        ⬅️ ➡️ Mover Dron (o teclas A / D) &nbsp;|&nbsp; ␣ Espacio: Disparar Enzimas PETasa
+      </div>
+      <button class="btn" id="start-btn" type="button">¡Jugar Ahora!</button>
+    </div>
+
+    <!-- Pantalla de Evento Ecológico (Pregunta 3) -->
+    <div class="overlay hidden" id="quiz-overlay">
+      <span class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24;">🎯 ¡Meta de Puntos Alcanzada! • Análisis Ecológico</span>
+      <div class="quiz-box">
+        <div class="quiz-q" id="q-text"></div>
+        <div id="q-options"></div>
+        <div class="quiz-fb" id="q-feedback"></div>
+      </div>
+    </div>
+
+    <!-- Pantalla Final -->
+    <div class="overlay hidden" id="end-overlay">
+      <span class="badge" id="end-badge">Misión Completada</span>
+      <h1 id="end-title">¡Ecosistema de Manglar Equilibrado!</h1>
+      <p id="end-desc"></p>
+      <div style="font-size: 1.5rem; font-weight: 800; color: #34d399; margin-bottom: 18px;" id="end-score"></div>
+      <button class="btn" id="restart-btn" type="button">Jugar de Nuevo</button>
+    </div>
+  </div>
+
+  <!-- Controles táctiles / clic -->
+  <div class="mobile-controls">
+    <button class="m-btn" id="left-btn" type="button">⬅️ Izquierda</button>
+    <button class="m-btn" id="fire-btn" type="button" style="background:#10b981; color:#042f2e;">🧪 Disparar Enzima</button>
+    <button class="m-btn" id="right-btn" type="button">Derecha ➡️</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const weaponNames = [
+      "⚡ Cañón Simple (Nv. 1)",
+      "⚡ Doble Cañón (Nv. 2)",
+      "⚡ Triple Abanico (Nv. 3)",
+      "⚡ Cuádruple Diagonal (Nv. 4)",
+      "⚡ Tormenta Enzimática (Nv. 5)",
+      "⚡ Bio-Reactor Máximo (Nv. 6)"
+    ];
+
+    // Metas de puntaje para disparar cada pregunta (indices 0..5) y la meta final de defensa (indice 6)
+    const pointGoals = [300, 700, 1200, 1800, 2500, 3300, 4800];
+
+    const questions = [
+      {
+        q: "1. La población de Ideonella sakaiensis creció exponencialmente. ¿Qué ocurre con los descomponedores nativos del manglar?",
+        options: [
+          "Sufren exclusión competitiva y son desplazados por espacio y nutrientes.",
+          "Aumenta automáticamente la diversidad de hongos marinos.",
+          "Dejan de necesitar oxígeno para sobrevivir."
+        ],
+        correct: 0,
+        fb: "¡Exacto! El crecimiento exponencial desplaza a la microbiota nativa que degrada la hojarasca natural."
+      },
+      {
+        q: "2. Al degradar masivamente el plástico PET se libera exceso de CO₂. ¿Cómo se altera el ciclo del carbono?",
+        options: [
+          "El carbono desaparece por completo del ecosistema.",
+          "Se acelera el flujo de carbono hacia la atmósfera y el agua, alterando el sumidero de carbono azul.",
+          "Los mangles dejan de hacer fotosíntesis de inmediato."
+        ],
+        correct: 1,
+        fb: "¡Correcto! Se altera el balance del manglar como reserva de carbono azul."
+      },
+      {
+        q: "3. Se están acumulando ácido tereftálico (TPA) y etilenglicol (EG) en el sedimento. ¿Qué riesgo ecológico provoca?",
+        options: [
+          "Congelación de las aguas salobres.",
+          "Conversión del agua salada en agua dulce.",
+          "Acidificación localizada del sedimento y cambios de pH que dañan la microfauna bentónica."
+        ],
+        correct: 2,
+        fb: "¡Muy bien! Los monómeros ácidos alteran el pH del suelo del manglar."
+      },
+      {
+        q: "4. El plástico PET no tiene nitrógeno ni fósforo. ¿Cómo afecta la explosión bacteriana a estos ciclos?",
+        options: [
+          "Las bacterias secuestran nitrógeno y fósforo del suelo, limitando nutrientes para las raíces del mangle.",
+          "Crean nitrógeno sólido en la superficie del agua.",
+          "No tienen ningún efecto sobre los nutrientes del suelo."
+        ],
+        correct: 0,
+        fb: "¡Así es! Las bacterias compiten con las raíces del mangle por el nitrógeno y el fósforo disponibles."
+      },
+      {
+        q: "5. Al ser una bacteria aerobia, ¿qué ocurre en las aguas estancadas del manglar si su densidad sigue subiendo?",
+        options: [
+          "Aumenta el oxígeno y se intoxican los cangrejos.",
+          "Se agota el oxígeno disuelto (hipoxia), afectando peces, crustáceos y raíces sumergidas.",
+          "Desaparece la salinidad del estuario."
+        ],
+        correct: 1,
+        fb: "¡Excelente! El consumo masivo de oxígeno genera zonas hipóxicas peligrosas para la fauna."
+      },
+      {
+        q: "6. ¿Por qué es impredecible liberar bacterias en altas densidades en un manglar urbano?",
+        options: [
+          "Porque se convierten en algas gigantes en una semana.",
+          "Porque bloquean la luz del sol con su tamaño.",
+          "Porque pueden transferir genes horizontalmente a bacterias nativas y alterar las redes tróficas."
+        ],
+        correct: 2,
+        fb: "¡Perfecto! La transferencia horizontal de genes y la alteración de redes microbianas son riesgos impredecibles."
+      }
+    ];
+
+    let state = "start";
+    let score = 0;
+    let oxygen = 100;
+    let waveIndex = 0; // 0..5 son las 6 preguntas; 6 es la oleada final de defensa
+    let weaponLevel = 1;
+    let keys = {};
+    let frame = 0;
+    let floatingTexts = [];
+
+    const player = { x: 360, y: 380, w: 80, h: 30, speed: 9 };
+    let bullets = [];
+    let plastics = [];
+    let particles = [];
+
+    function resetGame() {
+      score = 0;
+      oxygen = 100;
+      waveIndex = 0;
+      weaponLevel = 1;
+      bullets = [];
+      plastics = [];
+      particles = [];
+      floatingTexts = [];
+      player.x = 360;
+      frame = 0;
+      updateHUD();
+      spawnPlastic();
+    }
+
+    function updateHUD() {
+      document.getElementById("o2-bar").style.width = Math.max(0, oxygen) + "%";
+      document.getElementById("o2-bar").style.background = oxygen > 40 ? "#10b981" : "#ef4444";
+      document.getElementById("weapon-txt").textContent = weaponNames[Math.min(weaponLevel - 1, weaponNames.length - 1)];
+      document.getElementById("wave-txt").textContent = Math.min(waveIndex, 6) + "/6";
+      const currentGoal = pointGoals[Math.min(waveIndex, pointGoals.length - 1)];
+      const prefix = waveIndex === 6 ? "🛡️ Meta Final: " : "⭐ Meta: ";
+      document.getElementById("score-txt").textContent = `${prefix}${score} / ${currentGoal}`;
+    }
+
+    function spawnPlastic() {
+      const types = ["🧴", "🥤", "🛍️"];
+      const isFinalWave = waveIndex === 6;
+      const count = isFinalWave ? 3 : (waveIndex >= 3 ? 2 : 1);
+
+      for (let i = 0; i < count; i++) {
+        const baseSpeed = isFinalWave
+          ? 1.55 + Math.random() * 0.75
+          : 0.85 + Math.random() * 0.4 + (waveIndex * 0.08);
+
+        plastics.push({
+          x: 50 + Math.random() * 660,
+          y: -35 - (i * 55),
+          size: 48,
+          speed: baseSpeed,
+          icon: types[Math.floor(Math.random() * types.length)]
+        });
+      }
+    }
+
+    function fireEnzyme() {
+      if (state !== "playing") return;
+      const cx = player.x + player.w / 2;
+      const topY = player.y - 10;
+      const spd = weaponLevel >= 6 ? 13 : 11;
+
+      if (weaponLevel === 1) {
+        bullets.push({ x: cx, y: topY, vx: 0, vy: -spd, r: 7, color: "#fbbf24" });
+      } else if (weaponLevel === 2) {
+        bullets.push({ x: player.x + 16, y: topY, vx: 0, vy: -spd, r: 7, color: "#34d399" });
+        bullets.push({ x: player.x + player.w - 16, y: topY, vx: 0, vy: -spd, r: 7, color: "#34d399" });
+      } else if (weaponLevel === 3) {
+        bullets.push({ x: cx, y: topY, vx: 0, vy: -spd, r: 7, color: "#38bdf8" });
+        bullets.push({ x: cx - 12, y: topY, vx: -2.4, vy: -spd * 0.95, r: 7, color: "#38bdf8" });
+        bullets.push({ x: cx + 12, y: topY, vx: 2.4, vy: -spd * 0.95, r: 7, color: "#38bdf8" });
+      } else if (weaponLevel === 4) {
+        bullets.push({ x: player.x + 22, y: topY, vx: 0, vy: -spd, r: 7, color: "#a78bfa" });
+        bullets.push({ x: player.x + player.w - 22, y: topY, vx: 0, vy: -spd, r: 7, color: "#a78bfa" });
+        bullets.push({ x: player.x + 8, y: topY, vx: -3.0, vy: -spd * 0.92, r: 7, color: "#a78bfa" });
+        bullets.push({ x: player.x + player.w - 8, y: topY, vx: 3.0, vy: -spd * 0.92, r: 7, color: "#a78bfa" });
+      } else {
+        const angles = [-3.8, -1.9, 0, 1.9, 3.8];
+        angles.forEach(vx => {
+          bullets.push({
+            x: cx + vx * 4,
+            y: topY,
+            vx: vx,
+            vy: -spd,
+            r: weaponLevel >= 6 ? 8.5 : 7.5,
+            color: weaponLevel >= 6 ? "#f43f5e" : "#fb923c"
+          });
+        });
+      }
+    }
+
+    function createExplosion(x, y, color) {
+      for (let i = 0; i < 12; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 5.5,
+          vy: (Math.random() - 0.5) * 5.5,
+          life: 25,
+          color
+        });
+      }
+    }
+
+    function addFloatingText(text, x, y, color) {
+      floatingTexts.push({ text, x, y, life: 95, color });
+    }
+
+    function triggerQuiz() {
+      state = "quiz";
+      keys = {};
+      const qData = questions[waveIndex];
+      document.getElementById("q-text").textContent = qData.q;
+      const optBox = document.getElementById("q-options");
+      const fbBox = document.getElementById("q-feedback");
+      optBox.innerHTML = "";
+      fbBox.textContent = "";
+
+      qData.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-opt";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => {
+          const all = optBox.querySelectorAll("button");
+          all.forEach(b => b.disabled = true);
+          let upgraded = false;
+
+          if (idx === qData.correct) {
+            oxygen = Math.min(100, oxygen + 20);
+            weaponLevel = Math.min(6, weaponLevel + 1);
+            upgraded = true;
+            fbBox.style.color = "#34d399";
+            fbBox.innerHTML = `✅ ${qData.fb}<br><span style="color:#fbbf24;">⬆️ ¡MEJORA DESBLOQUEADA: ${weaponNames[weaponLevel - 1]}!</span>`;
+          } else {
+            oxygen = Math.max(15, oxygen - 10);
+            fbBox.style.color = "#f87171";
+            fbBox.innerHTML = `❌ Incorrecto. ${qData.fb}<br><span style="color:#94a3b8;">(Sin mejora de cañón en esta fase)</span>`;
+          }
+
+          waveIndex++;
+          updateHUD();
+
+          setTimeout(() => {
+            document.getElementById("quiz-overlay").classList.add("hidden");
+            state = "playing";
+            if (waveIndex === 6) {
+              addFloatingText("🚨 ¡OLEADA FINAL! ¡DEFIENDE EL MANGLAR HASTA 4,800 PTS!", 400, 180, "#fbbf24");
+            } else if (upgraded) {
+              addFloatingText("⬆️ ¡CAÑÓN MEJORADO!", player.x + player.w / 2, player.y - 30, "#fbbf24");
+            }
+            spawnPlastic();
+          }, 3400);
+        });
+        optBox.appendChild(btn);
+      });
+
+      document.getElementById("quiz-overlay").classList.remove("hidden");
+    }
+
+    function finishGame(won) {
+      state = "end";
+      const endOverlay = document.getElementById("end-overlay");
+      document.getElementById("end-badge").textContent = won ? "🏆 ¡Victoria Ecológica!" : "⚠️ Ecosistema Colapsado";
+      document.getElementById("end-title").textContent = won
+        ? "¡Manglar Protegido y Oleada Final Superada!"
+        : "Los plásticos superaron la capacidad del manglar";
+      document.getElementById("end-desc").textContent = won
+        ? `Completaste los 6 análisis ecológicos y resististe la oleada final de plásticos PET alcanzando ${weaponNames[weaponLevel - 1]}.`
+        : "La caída masiva de plásticos agotó el oxígeno disuelto (hipoxia) antes de llegar a la meta de puntos. ¡Inténtalo de nuevo!";
+      document.getElementById("end-score").textContent = "Puntaje Final: " + score + " pts";
+      endOverlay.classList.remove("hidden");
+    }
+
+    function drawBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "#3d2c1e";
+      ctx.lineWidth = 10;
+      for (let rx = 60; rx < 780; rx += 160) {
+        ctx.beginPath();
+        ctx.moveTo(rx, 460);
+        ctx.quadraticCurveTo(rx - 25, 390, rx + 10, 340);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#261c14";
+      ctx.fillRect(0, 425, 800, 35);
+    }
+
+    function update() {
+      if (state !== "playing") return;
+      frame++;
+
+      if (keys["ArrowLeft"] || keys["KeyA"]) player.x = Math.max(10, player.x - player.speed);
+      if (keys["ArrowRight"] || keys["KeyD"]) player.x = Math.min(canvas.width - player.w - 10, player.x + player.speed);
+
+      const spawnInterval = waveIndex === 6 ? 65 : 105;
+      if (frame % spawnInterval === 0) spawnPlastic();
+
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        bullets[i].x += bullets[i].vx;
+        bullets[i].y += bullets[i].vy;
+        if (bullets[i].y < -20 || bullets[i].x < -20 || bullets[i].x > canvas.width + 20) {
+          bullets.splice(i, 1);
+        }
+      }
+
+      for (let i = plastics.length - 1; i >= 0; i--) {
+        const p = plastics[i];
+        p.y += p.speed;
+
+        let hit = false;
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (b.x - b.r < p.x + p.size && b.x + b.r > p.x && b.y - b.r < p.y + p.size && b.y + b.r > p.y) {
+            bullets.splice(j, 1);
+            hit = true;
+            break;
+          }
+        }
+
+        if (hit) {
+          createExplosion(p.x + p.size / 2, p.y + p.size / 2, "#34d399");
+          plastics.splice(i, 1);
+          score += 50;
+          updateHUD();
+
+          const currentGoal = pointGoals[waveIndex];
+          if (score >= currentGoal) {
+            if (waveIndex < questions.length) {
+              plastics = [];
+              bullets = [];
+              triggerQuiz();
+              return;
+            } else {
+              finishGame(true);
+              return;
+            }
+          }
+          continue;
+        }
+
+        if (p.y > 390) {
+          createExplosion(p.x + p.size / 2, 415, "#ef4444");
+          plastics.splice(i, 1);
+          oxygen -= waveIndex === 6 ? 12 : 10;
+          updateHUD();
+          if (oxygen <= 0) {
+            finishGame(false);
+            return;
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].x += particles[i].vx;
+        particles[i].y += particles[i].vy;
+        particles[i].life--;
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        floatingTexts[i].y -= 0.55;
+        floatingTexts[i].life--;
+        if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = "#10b981";
+      ctx.beginPath();
+      ctx.roundRect(player.x, player.y, player.w, player.h, 12);
+      ctx.fill();
+
+      ctx.fillStyle = "#ecfdf5";
+      if (weaponLevel === 1) {
+        ctx.fillRect(player.x + player.w / 2 - 6, player.y - 8, 12, 10);
+      } else if (weaponLevel === 2) {
+        ctx.fillRect(player.x + 12, player.y - 8, 10, 10);
+        ctx.fillRect(player.x + player.w - 22, player.y - 8, 10, 10);
+      } else {
+        ctx.fillRect(player.x + player.w / 2 - 6, player.y - 10, 12, 12);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(player.x + 4, player.y - 6, 10, 8);
+        ctx.fillRect(player.x + player.w - 14, player.y - 6, 10, 8);
+      }
+    }
+
+    function draw() {
+      drawBackground();
+      drawPlayer();
+
+      bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.font = "44px serif";
+      plastics.forEach(p => {
+        ctx.fillText(p.icon, p.x, p.y + 38);
+      });
+
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = pt.life / 25;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.fillStyle = ft.color;
+        ctx.globalAlpha = Math.min(1, ft.life / 30);
+        ctx.font = "bold 18px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.textAlign = "left";
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Space") {
+        e.preventDefault();
+        fireEnzyme();
+      }
+    });
+    window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      resetGame();
+      document.getElementById("start-overlay").classList.add("hidden");
+      state = "playing";
+    });
+    document.getElementById("restart-btn").addEventListener("click", () => {
+      resetGame();
+      document.getElementById("end-overlay").classList.add("hidden");
+      state = "playing";
+    });
+
+    document.getElementById("left-btn").addEventListener("mousedown", () => keys["ArrowLeft"] = true);
+    document.getElementById("left-btn").addEventListener("mouseup", () => keys["ArrowLeft"] = false);
+    document.getElementById("left-btn").addEventListener("mouseleave", () => keys["ArrowLeft"] = false);
+    document.getElementById("right-btn").addEventListener("mousedown", () => keys["ArrowRight"] = true);
+    document.getElementById("right-btn").addEventListener("mouseup", () => keys["ArrowRight"] = false);
+    document.getElementById("right-btn").addEventListener("mouseleave", () => keys["ArrowRight"] = false);
+    document.getElementById("fire-btn").addEventListener("click", fireEnzyme);
+
+    loop();
+  </script>
+</body>
+</html>
